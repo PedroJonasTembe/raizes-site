@@ -3,9 +3,8 @@ import Hero from './components/Hero'
 import Marquee from './components/Marquee'
 import About from './components/About'
 import Services from './components/Services'
-import Ecosystem from './components/Ecosystem'
-import Rsvp from './components/Rsvp'
-import Gallery from './components/Gallery'
+import Limintso from './components/Limintso'
+import Photography from './components/Photography'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 import FloatingActions from './components/FloatingActions'
@@ -20,9 +19,8 @@ export default function App() {
         <Marquee />
         <About />
         <Services />
-        <Ecosystem />
-        <Rsvp />
-        <Gallery />
+        <Limintso />
+        <Photography />
         <Contact />
       </main>
       <Footer />

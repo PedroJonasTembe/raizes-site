@@ -3,9 +3,8 @@
 export const NAV = [
   { id: 'sobre', label: 'Sobre' },
   { id: 'servicos', label: 'Serviços' },
-  { id: 'ecossistema', label: 'Ecossistema' },
-  { id: 'rsvp', label: 'RSVP' },
-  { id: 'trabalho', label: 'Trabalho' },
+  { id: 'limintso', label: 'Limïntso' },
+  { id: 'fotografia', label: 'Fotografia' },
   { id: 'contacto', label: 'Contacto' },
 ]
 
@@ -41,19 +40,6 @@ export const SERVICES = [
 ]
 
 export const SPECIALIZED = ['Web-convites', 'RSVP', 'Gestão de convidados', 'Fotografia profissional', 'Experiências digitais']
-
-export const RSVP_FEATURES = [
-  { icon: 'qr', title: 'Check-in por QR Code', text: 'Confirmação instantânea à entrada, sem filas nem listas em papel.' },
-  { icon: 'pulse', title: 'Presenças em tempo real', text: 'A equipa e o organizador acompanham quem já chegou, minuto a minuto.' },
-  { icon: 'user', title: 'Lista de convidados automática', text: 'Pesquisa por nome, mesa e acompanhantes num tablet ou telemóvel.' },
-  { icon: 'shield', title: 'Entrada controlada', text: 'Bloqueio de convidados não autorizados e relatório final do evento.' },
-]
-
-export const TIMELINE = [
-  { title: 'Antes', color: 'red', text: 'Web-convite, Save the Date e confirmação de presença.' },
-  { title: 'Durante', color: 'yellow', text: 'Check-in, controlo de entrada e presenças ao vivo.' },
-  { title: 'Depois', color: 'green', text: 'Relatório de presenças, galeria e memórias partilhadas.' },
-]
 
 export const FORM_SERVICES = [
   'Estratégia & Comunicação',

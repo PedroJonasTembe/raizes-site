@@ -46,8 +46,8 @@ export default function Services() {
         <Reveal className="card specialized">
           <strong>Serviços especializados</strong>
           <div className="chips chips-soft chips-lg">{SPECIALIZED.map(t => <span key={t}>{t}</span>)}</div>
-          <a href="#ecossistema" onClick={e => { e.preventDefault(); scrollToId('ecossistema') }} className="link-arrow">
-            Conhecer o ecossistema <Icon name="arrow" size={16} width={2.2} />
+          <a href="#limintso" onClick={e => { e.preventDefault(); scrollToId('limintso') }} className="link-arrow">
+            Conhecer a Limïntso <Icon name="arrow" size={16} width={2.2} />
           </a>
         </Reveal>
       </div>
