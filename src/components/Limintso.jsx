@@ -51,15 +51,21 @@ export default function Limintso() {
           </SwipeGrid>
         </div>
 
-        <div className="mt-md">
-          <SwipeGrid label={l.photosLabel} dark>
-            {PHOTOS.map((p, i) => (
-              <Reveal as="figure" key={i} delay={i * 90} className="photo-card lift zoom">
-                <img src={p.src} alt={l.photos[i].alt} style={p.pos ? { objectPosition: p.pos } : undefined} loading="lazy" />
-                <figcaption>{l.photos[i].cap}</figcaption>
-              </Reveal>
-            ))}
-          </SwipeGrid>
+        <div className="mt-md lim-photos">
+          <Reveal as="figure" className="photo-card photo-feature lift zoom">
+            <img src={ck2} alt={l.photos[0].alt} loading="lazy" />
+            <figcaption>{l.photos[0].cap}</figcaption>
+          </Reveal>
+          <div className="lim-rest">
+            <SwipeGrid className="grid-2" label={l.photosLabel} dark>
+              {PHOTOS.slice(1).map((p, i) => (
+                <Reveal as="figure" key={i} delay={(i + 1) * 90} className="photo-card lift zoom">
+                  <img src={p.src} alt={l.photos[i + 1].alt} style={{ objectPosition: p.pos }} loading="lazy" />
+                  <figcaption>{l.photos[i + 1].cap}</figcaption>
+                </Reveal>
+              ))}
+            </SwipeGrid>
+          </div>
         </div>
       </div>
     </section>
