@@ -78,6 +78,7 @@ button { font: inherit; }
 .zoom img { transition: transform 1.2s var(--ease); }
 .zoom:hover img { transform: scale(1.05); }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .split { display: flex; flex-wrap: wrap; gap: 56px; }
 .split-center { align-items: center; }
@@ -328,6 +329,22 @@ button { font: inherit; }
 .to-top-ring .track { stroke: #EEE; }
 .to-top-ring .bar { stroke: var(--red); stroke-linecap: round; transition: stroke-dashoffset .1s linear; }
 
+/* swipe (carrossel no telemóvel) */
+.swipe-dots { display: none; }
+@media (max-width: 640px) {
+  .swipe { display: flex !important; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--pad)); padding: 4px var(--pad) 18px; scroll-padding-inline: var(--pad); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .swipe::-webkit-scrollbar { display: none; }
+  .swipe > * { flex: 0 0 86%; min-width: 0; scroll-snap-align: start; }
+  .swipe > .lift:hover { transform: none; box-shadow: none; }
+  .swipe-dots { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .swipe-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #CFCFCF; transition: width .3s var(--ease), background .3s; cursor: pointer; }
+  .swipe-dots button.on { width: 24px; background: var(--ink); }
+  .swipe-dots.is-dark button { background: #444; } .swipe-dots.is-dark button.on { background: #fff; }
+  .swipe-hint { margin-left: auto; font-size: 12px; font-weight: 600; color: #8A8A8A; }
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* responsivo */
 @media (max-width: 1080px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -358,3 +375,4 @@ button { font: inherit; }
   .reveal { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
 }
+.card-soft .chips-outline span { border-color: #D4D4D0; background: #fff; }

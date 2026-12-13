@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import Reveal from './Reveal'
 import Icon from './Icon'
+import SwipeGrid from './SwipeGrid'
 import bci from '../assets/bci.jpg'
 import bim from '../assets/bim.jpg'
 import w1 from '../assets/w1.jpg'
@@ -60,7 +61,7 @@ export default function Gallery() {
     <section id="trabalho" className="section container">
       <div className="section-head">
         <Reveal>
-          <div className="eyebrow">06 — Em campo</div>
+          <div className="eyebrow">04 — Em campo</div>
           <h2 className="h2">Imagem que dá presença a marcas, eventos e casamentos.</h2>
         </Reveal>
         <Reveal as="p" delay={100} className="section-aside">
@@ -68,8 +69,10 @@ export default function Gallery() {
         </Reveal>
       </div>
 
-      <div className="grid-3 mt-lg">
-        <Photo i={0} onOpen={setOpen} /><Photo i={1} delay={90} onOpen={setOpen} /><Photo i={2} delay={180} onOpen={setOpen} />
+      <div className="mt-lg">
+        <SwipeGrid label="Galeria">
+          <Photo i={0} onOpen={setOpen} /><Photo i={1} delay={90} onOpen={setOpen} /><Photo i={2} delay={180} onOpen={setOpen} />
+        </SwipeGrid>
       </div>
       <div className="gallery-row">
         <Photo i={3} className="gallery-w3" onOpen={setOpen} />

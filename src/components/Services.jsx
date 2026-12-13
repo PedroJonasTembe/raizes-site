@@ -1,20 +1,17 @@
 import Reveal from './Reveal'
 import Icon from './Icon'
-import bim from '../assets/bim.jpg'
+import SwipeGrid from './SwipeGrid'
 import { SERVICES, SPECIALIZED } from '../data/content'
 import { scrollToId } from '../utils'
 
 const STROKE = { red: '#E3262B', green: '#0E9A48', yellow: '#D9A900' }
 
 function ServiceCard({ s, i }) {
-  const dark = s.variant === 'dark'
-  const photo = s.variant === 'photo'
   return (
-    <Reveal delay={(i % 3) * 90} className={`card service lift ${dark ? 'card-dark' : ''} ${photo ? 'service-photo zoom' : ''}`}>
-      {photo && <><img src={bim} alt="" className="cover" /><div className="shade" /></>}
+    <Reveal delay={(i % 3) * 90} className="card service lift">
       <div className="service-inner">
         <div className="service-head">
-          <span className="icon-box"><Icon name={s.icon} size={26} stroke={photo ? '#fff' : STROKE[s.color]} /></span>
+          <span className="icon-box"><Icon name={s.icon} size={26} stroke={STROKE[s.color]} /></span>
           <span className="mono muted">{s.n}</span>
         </div>
         <h3>{s.title}</h3>
@@ -40,8 +37,10 @@ export default function Services() {
           </Reveal>
         </div>
 
-        <div className="grid-3 mt-lg">
-          {SERVICES.map((s, i) => <ServiceCard key={s.n} s={s} i={i} />)}
+        <div className="mt-lg">
+          <SwipeGrid label="Serviços">
+            {SERVICES.map((s, i) => <ServiceCard key={s.n} s={s} i={i} />)}
+          </SwipeGrid>
         </div>
 
         <Reveal className="card specialized">

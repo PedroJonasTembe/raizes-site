@@ -1,4 +1,5 @@
 import Reveal from './Reveal'
+import SwipeGrid from './SwipeGrid'
 import { PILLARS } from '../data/content'
 
 export default function About() {
@@ -15,7 +16,8 @@ export default function About() {
         </Reveal>
       </div>
 
-      <div className="grid-3 mt-xl">
+      <div className="mt-xl">
+        <SwipeGrid label="Missão, visão e valores">
         {PILLARS.map((p, i) => (
           <Reveal key={p.title} delay={i * 100} className={`card pillar lift ${p.dark ? 'card-dark' : 'card-soft'}`}>
             <div className="pillar-head">
@@ -26,6 +28,7 @@ export default function About() {
             {p.tags && <div className="chips chips-outline">{p.tags.map(t => <span key={t}>{t}</span>)}</div>}
           </Reveal>
         ))}
+        </SwipeGrid>
       </div>
     </section>
   )

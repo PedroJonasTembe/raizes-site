@@ -51,7 +51,7 @@ export default function Contact() {
         <div className="contact-stripes" aria-hidden="true"><i className="bg-green" /><i className="bg-ink" /><i className="bg-yellow" /></div>
 
         <div className="contact-info">
-          <div className="eyebrow t-pink">08 — Contacto</div>
+          <div className="eyebrow t-pink">05 — Contacto</div>
           <h2 className="h2 h2-xl">Vamos construir a próxima presença digital da sua marca.</h2>
           <p className="body-lg">Soluções completas de comunicação, imagem, tecnologia e produção visual para marcas, empresas e eventos.</p>
           <ul className="contact-list">

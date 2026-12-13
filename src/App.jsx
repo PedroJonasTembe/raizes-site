@@ -5,9 +5,7 @@ import About from './components/About'
 import Services from './components/Services'
 import Ecosystem from './components/Ecosystem'
 import Rsvp from './components/Rsvp'
-import Process from './components/Process'
 import Gallery from './components/Gallery'
-import Advantages from './components/Advantages'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 import FloatingActions from './components/FloatingActions'
@@ -24,9 +22,7 @@ export default function App() {
         <Services />
         <Ecosystem />
         <Rsvp />
-        <Process />
         <Gallery />
-        <Advantages />
         <Contact />
       </main>
       <Footer />

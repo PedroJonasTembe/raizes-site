@@ -4,6 +4,7 @@ import limWhite from '../assets/limintso-white.png'
 import ck1 from '../assets/ck1.jpg'
 import ck2 from '../assets/ck2.jpg'
 import ck3 from '../assets/ck3.jpg'
+import SwipeGrid from './SwipeGrid'
 import { RSVP_FEATURES, TIMELINE } from '../data/content'
 import { CONTACT } from '../config'
 import { scrollToId } from '../utils'
@@ -16,7 +17,7 @@ export default function Rsvp() {
         <div className="split split-center">
           <Reveal className="split-a">
             <img src={limWhite} alt="Limïntso Web-Convites" className="rsvp-logo" />
-            <div className="eyebrow t-yellow mt-md">04 — RSVP em acção</div>
+            <div className="eyebrow t-yellow mt-md">03 — RSVP em acção</div>
             <h2 className="h2">Entrada organizada, convidados bem recebidos.</h2>
             <p className="body-lg muted-light">O RSVP Limïntso acompanha o evento do convite à porta: a equipa faz o check-in em tablets e o organizador vê as presenças a acontecer.</p>
             <ul className="features">
@@ -43,7 +44,8 @@ export default function Rsvp() {
           </Reveal>
         </div>
 
-        <div className="grid-3 mt-md">
+        <div className="mt-md">
+        <SwipeGrid label="Fotos do check-in" dark>
           <Reveal as="figure" className="photo-card lift zoom">
             <img src={ck1} alt="Check-in de convidado em tablet" style={{ objectPosition: '60% 50%' }} />
             <figcaption>Recepção · check-in no tablet</figcaption>
@@ -64,6 +66,7 @@ export default function Rsvp() {
             </ol>
             <p className="timeline-foot">Ideal para casamentos, aniversários, eventos corporativos, inaugurações e celebrações especiais.</p>
           </Reveal>
+        </SwipeGrid>
         </div>
       </div>
     </section>

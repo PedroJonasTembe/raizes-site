@@ -1,6 +1,5 @@
 import Reveal from './Reveal'
 import Icon from './Icon'
-import logo from '../assets/raizes.png'
 import limWhite from '../assets/limintso-white.png'
 import w2 from '../assets/w2.jpg'
 import { CONTACT } from '../config'
@@ -11,34 +10,8 @@ const toContact = e => { e.preventDefault(); scrollToId('contacto') }
 export default function Ecosystem() {
   return (
     <section id="ecossistema" className="section container">
-      <Reveal className="center-head">
-        <div className="eyebrow">03 — Ecossistema</div>
-        <h2 className="h2">Uma marca-mãe. Duas frentes especializadas.</h2>
-        <p className="body-lg muted-2">O cliente não recebe peças soltas: recebe uma estrutura integrada onde marca, conteúdo, fotografia, web e experiência digital seguem a mesma direcção.</p>
-      </Reveal>
-
-      <Reveal className="flow" delay={100}>
-        <span className="flow-pill flow-dark">Raízes · base estratégica</span><i>→</i>
-        <span className="flow-pill">Gestão integrada</span><i>→</i>
-        <span className="flow-pill">Limïntso · Photography</span><i>→</i>
-        <span className="flow-pill flow-red">Uma só experiência</span>
-      </Reveal>
-
-      <div className="grid-3 mt-lg eco">
-        <Reveal as="article" className="eco-card eco-raizes lift">
-          <div className="eco-stripes" aria-hidden="true"><i className="bg-green" /><i className="bg-red" /><i className="bg-yellow" /></div>
-          <img src={logo} alt="Raízes Agência Digital" className="eco-logo" />
-          <div className="mono small muted eco-label">MARCA-MÃE</div>
-          <h3>Estrutura, comunicação e produção.</h3>
-          <p>Para marcas que precisam de sair da informalidade visual e apresentar-se com consistência em todos os pontos de contacto.</p>
-          <ul className="dash-list">
-            <li>Estratégia e posicionamento</li><li>Branding e materiais institucionais</li>
-            <li>Websites, landing pages e portfólios</li><li>Redes sociais e conteúdo digital</li>
-          </ul>
-          <a href="#contacto" onClick={toContact} className="eco-link t-red">Falar com a Raízes →</a>
-        </Reveal>
-
-        <Reveal as="article" delay={100} className="eco-card eco-limintso lift">
+      <div className="grid-2 eco">
+        <Reveal as="article" className="eco-card eco-limintso lift">
           <div className="hatch" aria-hidden="true" />
           <img src={limWhite} alt="Limïntso Web-Convites" className="eco-logo" />
           <div className="rsvp-mini float">
@@ -53,7 +26,7 @@ export default function Ecosystem() {
           <a href={CONTACT.limintsoUrl} target="_blank" rel="noopener noreferrer" className="eco-link t-yellow">Ver Limïntso →</a>
         </Reveal>
 
-        <Reveal as="article" delay={200} className="eco-card eco-photo lift zoom">
+        <Reveal as="article" delay={100} className="eco-card eco-photo lift zoom">
           <img src={w2} alt="Noivos fotografados pela Limïntso Photography" className="cover" style={{ objectPosition: '50% 40%' }} />
           <div className="shade shade-strong" />
           <div className="eco-photo-inner">
