@@ -18,7 +18,8 @@ Site institucional da Raízes, com o ecossistema Limïntso e Limïntso Photograp
 | O quê | Ficheiro |
 |---|---|
 | Número de WhatsApp, telefone, e-mail, website | `src/config.js` |
-| Textos, serviços, passos, diferenciais, opções do formulário | `src/data/content.js` |
+| Textos em português / inglês | `src/i18n/pt.js` e `src/i18n/en.js` |
+| Ícones e cores dos serviços | `src/data/content.js` |
 | Fotos e logótipos | `src/assets/` (substitua mantendo o mesmo nome) |
 | Cores e estilos | `src/styles.css` (variáveis no topo) |
 

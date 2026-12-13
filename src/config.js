@@ -14,4 +14,3 @@ export const CONTACT = {
 export const waLink = (text = '') =>
   `https://wa.me/${CONTACT.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 
-export const WA_DEFAULT_MSG = 'Olá Raízes, gostaria de saber mais sobre os vossos serviços.'

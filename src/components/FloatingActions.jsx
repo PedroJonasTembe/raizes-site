@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import logo from '../assets/raizes.png'
-import { CONTACT, waLink, WA_DEFAULT_MSG } from '../config'
+import { CONTACT, waLink } from '../config'
+import { useLang } from '../i18n'
 
 const C = 2 * Math.PI * 23 // perímetro do anel de progresso
 
 export default function FloatingActions() {
+  const { t } = useLang()
+  const f = t.fab
   const [open, setOpen] = useState(false)
   const [progress, setProgress] = useState(0)
   const [showTop, setShowTop] = useState(false)
@@ -44,23 +47,23 @@ export default function FloatingActions() {
         <div className="fab-panel-head">
           <span className="fab-avatar"><img src={logo} alt="" /></span>
           <div>
-            <strong>Fale com a Raízes</strong>
-            <span><i className="online" />Respondemos rapidamente</span>
+            <strong>{f.title}</strong>
+            <span><i className="online" />{f.status}</span>
           </div>
         </div>
-        <a href={waLink(WA_DEFAULT_MSG)} target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}>
-          <span className="fab-ic bg-green"><Icon name="whatsapp" size={18} stroke="#fff" width={2} /></span>WhatsApp
+        <a href={waLink(f.waDefault)} target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}>
+          <span className="fab-ic bg-green"><Icon name="whatsapp" size={18} stroke="#fff" width={2} /></span>{f.whatsapp}
         </a>
         <a href={CONTACT.phoneHref} tabIndex={open ? 0 : -1}>
-          <span className="fab-ic bg-yellow"><Icon name="phone" size={18} stroke="#111" width={2} /></span>Ligar agora
+          <span className="fab-ic bg-yellow"><Icon name="phone" size={18} stroke="#111" width={2} /></span>{f.call}
         </a>
         <a href={`mailto:${CONTACT.email}`} tabIndex={open ? 0 : -1}>
-          <span className="fab-ic bg-red"><Icon name="mail" size={18} stroke="#fff" width={2} /></span>Enviar e-mail
+          <span className="fab-ic bg-red"><Icon name="mail" size={18} stroke="#fff" width={2} /></span>{f.email}
         </a>
       </div>
 
       <div className="fab-row">
-        <button type="button" className={`to-top ${showTop ? 'is-visible' : ''}`} aria-label="Voltar ao topo"
+        <button type="button" className={`to-top ${showTop ? 'is-visible' : ''}`} aria-label={f.toTop}
           tabIndex={showTop ? 0 : -1} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
           <svg className="to-top-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
             <circle cx="26" cy="26" r="23" className="track" />
@@ -70,7 +73,7 @@ export default function FloatingActions() {
         </button>
         <button type="button" className="fab-main" aria-expanded={open} aria-controls="fab-panel" onClick={() => setOpen(o => !o)}>
           <span className="fab-dot"><Icon name={open ? 'close' : 'chat'} size={open ? 18 : 20} stroke="#fff" width={open ? 2.4 : 2} /></span>
-          <span className="fab-label">{open ? 'Fechar' : 'Fale connosco'}</span>
+          <span className="fab-label">{open ? f.close : f.open}</span>
         </button>
       </div>
     </div>

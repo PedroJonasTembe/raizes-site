@@ -8,79 +8,69 @@ import bim from '../assets/bim.jpg'
 import w1 from '../assets/w1.jpg'
 import w2 from '../assets/w2.jpg'
 import w3 from '../assets/w3.jpg'
+import { useLang } from '../i18n'
 import { scrollToId } from '../utils'
 
 // Cada álbum mostra uma só foto de capa; o resto abre em "Ver galeria".
-// Para juntar um novo casal ou evento, acrescente um álbum aqui.
+// Para juntar um novo casal ou evento: acrescente um álbum aqui
+// e o título/legendas correspondentes em src/i18n/pt.js e en.js (photo.albums).
 const ALBUMS = [
-  {
-    title: 'Casamento',
-    tag: 'Casamentos',
-    cover: { src: w1, pos: '50% 35%' },
-    photos: [
-      { src: w1, alt: 'Retrato dos noivos' },
-      { src: w2, alt: 'Noivos na sala da recepção' },
-      { src: w3, alt: 'Noivos num momento íntimo' },
-    ],
-  },
-  {
-    title: 'Assinatura de parceria',
-    tag: 'Corporativo',
-    cover: { src: bci, pos: '40% 30%' },
-    photos: [{ src: bci, alt: 'Assinatura de parceria corporativa' }],
-  },
-  {
-    title: 'Painel e conferência',
-    tag: 'Eventos',
-    cover: { src: bim, pos: '60% 50%' },
-    photos: [{ src: bim, alt: 'Painel de conferência corporativa' }],
-  },
+  { cover: { src: w1, pos: '50% 35%' }, photos: [w1, w2, w3] },
+  { cover: { src: bci, pos: '40% 30%' }, photos: [bci] },
+  { cover: { src: bim, pos: '60% 50%' }, photos: [bim] },
 ]
 
 export default function Photography() {
+  const { t } = useLang()
+  const ph = t.photo
   const [open, setOpen] = useState(null)
 
   return (
     <section id="fotografia" className="section container">
       <div className="section-head">
         <Reveal>
-          <div className="eyebrow">04 — Limïntso Photography</div>
-          <h2 className="h2">Fotografia com direcção visual.</h2>
+          <div className="eyebrow">{ph.eyebrow}</div>
+          <h2 className="h2">{ph.title}</h2>
         </Reveal>
-        <Reveal as="p" delay={100} className="section-aside">
-          Casamentos, estúdio, eventos sociais e corporativos — editados e entregues numa galeria online.
-        </Reveal>
+        <Reveal as="p" delay={100} className="section-aside">{ph.aside}</Reveal>
       </div>
 
       <div className="mt-lg">
-        <SwipeGrid className="grid-4" label="Galerias Limïntso Photography">
-          {ALBUMS.map((a, i) => (
-            <Reveal as="article" key={a.title} delay={i * 90} className="album lift zoom">
-              <button className="album-btn" onClick={() => setOpen(i)} aria-label={`Ver galeria: ${a.title}`}>
-                <img src={a.cover.src} alt="" style={{ objectPosition: a.cover.pos }} loading="lazy" />
-                <span className="album-shade" />
-                <span className="album-info">
-                  <span className="album-tag">{a.tag}</span>
-                  <strong>{a.title}</strong>
-                  <span className="album-more">
-                    {a.photos.length > 1 ? `Ver galeria · ${a.photos.length} fotos` : 'Ver foto'}
-                    <Icon name="arrow" size={16} width={2.2} />
+        <SwipeGrid className="grid-4" label={ph.label}>
+          {ALBUMS.map((a, i) => {
+            const txt = ph.albums[i]
+            return (
+              <Reveal as="article" key={i} delay={i * 90} className="album lift zoom">
+                <button className="album-btn" onClick={() => setOpen(i)} aria-label={`${ph.view}: ${txt.title}`}>
+                  <img src={a.cover.src} alt="" style={{ objectPosition: a.cover.pos }} loading="lazy" />
+                  <span className="album-shade" />
+                  <span className="album-info">
+                    <span className="album-tag">{txt.tag}</span>
+                    <strong>{txt.title}</strong>
+                    <span className="album-more">
+                      {a.photos.length > 1 ? ph.more(a.photos.length) : ph.one}
+                      <Icon name="arrow" size={16} width={2.2} />
+                    </span>
                   </span>
-                </span>
-              </button>
-            </Reveal>
-          ))}
+                </button>
+              </Reveal>
+            )
+          })}
           <Reveal delay={270} className="card card-dark album-cta">
             <div className="eco-stripes small" aria-hidden="true"><i className="bg-green" /><i className="bg-red" /><i className="bg-yellow" /></div>
             <span className="wordmark rel">LIMÏNTSO<small>PHOTOGRAPHY</small></span>
-            <h3 className="rel">O seu dia merece ser bem contado.</h3>
-            <a href="#contacto" onClick={e => { e.preventDefault(); scrollToId('contacto') }} className="btn btn-white rel">Marcar sessão <Icon name="arrow" size={16} width={2.2} /></a>
+            <h3 className="rel">{ph.ctaTitle}</h3>
+            <a href="#contacto" onClick={e => { e.preventDefault(); scrollToId('contacto') }} className="btn btn-white rel">{ph.cta} <Icon name="arrow" size={16} width={2.2} /></a>
           </Reveal>
         </SwipeGrid>
       </div>
 
       {open !== null && (
-        <Lightbox photos={ALBUMS[open].photos} title={ALBUMS[open].title} onClose={() => setOpen(null)} />
+        <Lightbox
+          photos={ALBUMS[open].photos.map((src, j) => ({ src, alt: ph.albums[open].alts[j] || ph.albums[open].title }))}
+          title={ph.albums[open].title}
+          onClose={() => setOpen(null)}
+        />
       )}
     </section>
   )

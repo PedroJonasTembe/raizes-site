@@ -1,8 +1,10 @@
 import logo from '../assets/raizes.png'
 import lim from '../assets/limintso.png'
 import { CONTACT } from '../config'
+import { useLang } from '../i18n'
 
 export default function Footer() {
+  const { t } = useLang()
   return (
     <footer className="footer">
       <div className="container footer-inner">
@@ -14,7 +16,7 @@ export default function Footer() {
           <a href={CONTACT.website} target="_blank" rel="noopener noreferrer">{CONTACT.websiteDisplay}</a>
           <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
           <a href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a>
-          <span>© {new Date().getFullYear()} Raízes Agência Digital</span>
+          <span>© {new Date().getFullYear()} {t.footer.rights}</span>
         </div>
       </div>
     </footer>

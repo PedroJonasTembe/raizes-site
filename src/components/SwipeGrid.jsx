@@ -1,7 +1,9 @@
 import { Children, useEffect, useRef, useState } from 'react'
+import { useLang } from '../i18n'
 
 // Grelha no computador; no telemóvel passa a carrossel com swipe e indicadores
 export default function SwipeGrid({ className = 'grid-3', label, dark = false, children }) {
+  const { t } = useLang()
   const ref = useRef(null)
   const [active, setActive] = useState(0)
   const count = Children.count(children)
@@ -43,7 +45,7 @@ export default function SwipeGrid({ className = 'grid-3', label, dark = false, c
         {Array.from({ length: count }, (_, i) => (
           <button key={i} type="button" tabIndex={-1} className={i === active ? 'on' : ''} onClick={() => goTo(i)} />
         ))}
-        <span className="swipe-hint">Deslize →</span>
+        <span className="swipe-hint">{t.swipe.hint}</span>
       </div>
     </>
   )

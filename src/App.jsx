@@ -1,3 +1,4 @@
+import { useLang } from './i18n'
 import Header from './components/Header'
 import Hero from './components/Hero'
 import Marquee from './components/Marquee'
@@ -10,9 +11,10 @@ import Footer from './components/Footer'
 import FloatingActions from './components/FloatingActions'
 
 export default function App() {
+  const { t } = useLang()
   return (
     <>
-      <a href="#conteudo" className="skip">Saltar para o conteúdo</a>
+      <a href="#conteudo" className="skip">{t.skip}</a>
       <Header />
       <main id="conteudo">
         <Hero />
