@@ -33,7 +33,17 @@ export default async function handler(req, res) {
   try {
     const r = await fetch(target, { method: 'GET', redirect: 'follow', signal: ctrl.signal, headers: { 'User-Agent': 'Mozilla/5.0 LimintsoExibicao/1.0' } })
     const verdict = frameVerdict(r.headers)
-    return res.status(200).json({ ok: r.ok, status: r.status, finalUrl: r.url, ...verdict })
+    // scripts "module" de outro domínio só correm com CORS: necessário para o modo de scroll automático
+    let moduleCors = null
+    try {
+      const html = await r.text()
+      const m = html.match(/<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']/i)
+      if (m) {
+        const a = await fetch(new URL(m[1], r.url), { method: 'GET', headers: { Origin: 'https://limintso-exibicao.vercel.app' }, signal: ctrl.signal })
+        moduleCors = a.headers.get('access-control-allow-origin') || 'em falta'
+      }
+    } catch { /* ignorar */ }
+    return res.status(200).json({ ok: r.ok, status: r.status, finalUrl: r.url, moduleCors, ...verdict })
   } catch (e) {
     return res.status(200).json({ ok: false, status: 0, error: e.name === 'AbortError' ? 'Tempo esgotado' : String(e.message || e), embeddable: false })
   } finally {
