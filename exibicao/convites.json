@@ -1,0 +1,10 @@
+{
+  "duracaoSegundos": 90,
+  "convites": [
+    { "nome": "Blue Summer", "url": "https://bluesummer.limintso.vip/", "espelho": "https://limintso-tv1.vercel.app" },
+    { "nome": "ANJE", "url": "https://anje.limintso.vip/", "espelho": "https://limintso-tv2.vercel.app" },
+    { "nome": "FCS", "url": "https://fcs.limintso.vip/?m=presencial", "espelho": "https://limintso-tv3.vercel.app" },
+    { "nome": "Conferência Florescer", "url": "https://conferenciaflorescer.limintso.vip/", "espelho": "https://limintso-tv4.vercel.app" },
+    { "nome": "MEW", "url": "https://in.limintso.com/mew-2/", "espelho": "https://limintso-tv5.vercel.app" }
+  ]
+}

@@ -54,14 +54,15 @@
 {
   // ───────────── CONFIGURAÇÃO ─────────────
   // Lista fixa de convites, pela ordem de exibição. Para trocar um convite, mude só o link.
-  const CONVITES = [
+  // A lista oficial está em convites.json (links + espelhos). Esta cópia só é usada se o ficheiro falhar.
+  let CONVITES = [
     { nome: 'Blue Summer', url: 'https://bluesummer.limintso.vip/' },
     { nome: 'ANJE', url: 'https://anje.limintso.vip/' },
     { nome: 'FCS', url: 'https://fcs.limintso.vip/?m=presencial' },
     { nome: 'Conferência Florescer', url: 'https://conferenciaflorescer.limintso.vip/' },
     { nome: 'MEW', url: 'https://in.limintso.com/mew-2/' },
   ]
-  const DURACAO = 90_000            // tempo de cada convite (ms)
+  let DURACAO = 90_000              // tempo de cada convite (ms)
   const CAPA = 7_000                // tempo parado na capa antes de começar a descer
   const FIM = 7_000                 // tempo parado no fim do convite antes de trocar
   const ANTECEDENCIA = 25_000       // começa a carregar o seguinte X ms antes da troca
@@ -69,7 +70,6 @@
   const FADE = 700
   const NOVA_TENTATIVA = 60_000
   // botões de abertura (envelope / capa) que a apresentação toca sozinha
-  const ABRIR = /^(abrir( o)? convite|abrir|ver convite|entrar|open( invitation)?|toque para abrir|clique para abrir)$/i
 
   // ───────────── ESTADO ─────────────
   const stage = document.getElementById('stage')
@@ -82,7 +82,7 @@
     ;(nivel === 'erro' ? console.error : console.info)('[Limïntso]', msg, extra || '')
   }
 
-  const estado = CONVITES.map(() => ({ ok: true, motivo: '' }))
+  let estado = CONVITES.map(() => ({ ok: true, motivo: '' }))
   const slots = [criarSlot(), criarSlot()]
   let activo = -1
   let timerTroca = null, timerPre = null, timerRetry = null
@@ -124,8 +124,13 @@
   const verificarTodos = () => Promise.all(CONVITES.map((_, i) => verificar(i)))
 
   // ───────────── CARREGAMENTO ─────────────
-  // 1.º tenta pelo próprio domínio (permite o scroll automático); se falhar, usa o link directo (só a capa)
-  const viaProxy = url => `api/page?url=${encodeURIComponent(url)}`
+  // 1.º abre o convite pelo seu espelho (limintso-tvN): permite abrir a capa e descer até ao fim.
+  //    Se o espelho falhar, usa o link original (mostra só a parte de cima).
+  function espelhoDe(c) {
+    if (!c.espelho) return null
+    const u = new URL(c.url)
+    return c.espelho.replace(/\/$/, '') + u.pathname + u.search
+  }
 
   function carregarSrc(el, src) {
     return new Promise(resolve => {
@@ -137,20 +142,21 @@
     })
   }
 
-  function acessivel(el) {
-    try { const d = el.contentDocument; return !!(d && d.body) } catch { return false }
-  }
-
-  // o convite "renderizou"? (texto ou imagens visíveis)
-  async function temConteudo(el) {
-    for (let k = 0; k < 12; k++) {
-      try {
-        const d = el.contentDocument
-        if (d && d.body && (d.body.textContent.trim().length > 10 || d.images.length > 0 || d.querySelector('video, canvas, svg'))) return true
-      } catch { return false }
-      await esperar(500)
-    }
-    return false
+  // pergunta ao convite (script do espelho) se está pronto e com conteúdo
+  function pingar(el) {
+    return new Promise(resolve => {
+      let feito = false, tentativas = 0
+      const onMsg = e => {
+        if (e.source !== el.contentWindow || !e.data || e.data.t !== 'lx:pong') return
+        if (e.data.ok) acabar(true)
+      }
+      const acabar = v => { if (feito) return; feito = true; clearInterval(iv); window.removeEventListener('message', onMsg); resolve(v) }
+      window.addEventListener('message', onMsg)
+      const iv = setInterval(() => {
+        if (++tentativas > 20) return acabar(false)
+        try { el.contentWindow.postMessage({ t: 'lx:ping' }, '*') } catch { acabar(false) }
+      }, 500)
+    })
   }
 
   function carregar(slot, i) {
@@ -158,10 +164,11 @@
     slot.idx = i
     slot.promessa = (async () => {
       const c = CONVITES[i]
-      if (temServidor) {
-        const ok = await carregarSrc(slot.el, viaProxy(c.url))
-        if (ok && acessivel(slot.el) && await temConteudo(slot.el)) { slot.modo = 'scroll'; return true }
-        registar('erro', `Modo completo indisponível, a mostrar só a capa: ${c.nome}`, { url: c.url })
+      const esp = espelhoDe(c)
+      if (esp) {
+        const ok = await carregarSrc(slot.el, esp)
+        if (ok && await pingar(slot.el)) { slot.modo = 'scroll'; return true }
+        registar('erro', `Espelho indisponível, a mostrar só a parte de cima: ${c.nome}`, { espelho: esp })
       }
       const ok = await carregarSrc(slot.el, c.url)
       if (!ok) registar('erro', `Tempo de carregamento esgotado: ${c.nome}`, { url: c.url })
@@ -179,63 +186,19 @@
     return -1
   }
 
-  // ───────────── PERCURSO AUTOMÁTICO (scroll) ─────────────
-  function alvoDeScroll(doc) {
-    const se = doc.scrollingElement || doc.documentElement
-    if (se.scrollHeight - se.clientHeight > 40) return se
-    // alguns convites fazem scroll dentro de um contentor
-    let melhor = null, maior = 40
-    doc.querySelectorAll('body *').forEach(n => {
-      const extra = n.scrollHeight - n.clientHeight
-      if (extra > maior && n.clientHeight > 300) {
-        const oy = getComputedStyle(n).overflowY
-        if (oy === 'auto' || oy === 'scroll') { melhor = n; maior = extra }
-      }
-    })
-    return melhor || se
-  }
-
-  function tocarAbrir(doc) {
-    const cands = doc.querySelectorAll('button, a, [role="button"]')
-    for (const b of cands) {
-      const txt = (b.innerText || b.textContent || '').replace(/\s+/g, ' ').trim()
-      if (txt && txt.length < 40 && ABRIR.test(txt) && b.offsetParent !== null) {
-        b.click(); registar('info', 'Capa aberta automaticamente', { botao: txt }); return true
-      }
-    }
-    return false
-  }
-
-  async function percorrer(slot, g) {
+  // ───────────── PERCURSO AUTOMÁTICO ─────────────
+  // capa → (abre o envelope, se houver) → desce suavemente até ao fim → pausa no fim
+  function percorrer(slot) {
     if (slot.modo !== 'scroll') return
-    let doc
-    try { doc = slot.el.contentDocument } catch { return }
-    if (!doc) return
-    try { doc.documentElement.style.scrollBehavior = 'auto'; if (doc.body) doc.body.style.scrollBehavior = 'auto' } catch {}
-
-    await esperar(CAPA / 2)
-    if (g !== geracao) return
-    if (tocarAbrir(doc)) await esperar(2500)
-    else await esperar(CAPA / 2)
-    if (g !== geracao) return
-
-    const inicio = performance.now()
-    const duracao = Math.max(10_000, DURACAO - CAPA - FIM - FADE * 2)
-    const passo = agora => {
-      if (g !== geracao) return
-      const alvo = alvoDeScroll(doc)                      // recalcula (conteúdo pode crescer)
-      const max = Math.max(0, alvo.scrollHeight - alvo.clientHeight)
-      const t = Math.min(1, (agora - inicio) / duracao)
-      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2   // suave no início e no fim
-      alvo.scrollTop = Math.round(max * e)
-      if (t < 1) requestAnimationFrame(passo)
-    }
-    requestAnimationFrame(passo)
+    const dur = Math.max(10_000, DURACAO - CAPA - FIM - FADE * 2)
+    try { slot.el.contentWindow.postMessage({ t: 'lx:play', capa: CAPA, dur }, '*') } catch {}
   }
-
-  function voltarAoTopo(slot) {
-    try { const d = slot.el.contentDocument; const a = alvoDeScroll(d); a.scrollTop = 0 } catch {}
+  function parar(slot) {
+    try { slot.el.contentWindow.postMessage({ t: 'lx:stop' }, '*') } catch {}
   }
+  window.addEventListener('message', e => {
+    if (e.data && e.data.t === 'lx:aberto' && e.data.botao) registar('info', 'Capa aberta automaticamente', { botao: e.data.botao })
+  })
 
   // ───────────── APRESENTAÇÃO ─────────────
   async function mostrar(i, tentativas = 0) {
@@ -256,17 +219,17 @@
 
     const anterior = activo >= 0 ? slots[activo] : null
     if (anterior) {
+      parar(anterior)
       anterior.el.classList.remove('visible')
       await esperar(FADE)
       if (g !== geracao) return
     }
-    voltarAoTopo(slot)
     slot.el.classList.add('visible')
     wait.classList.add('hidden')
     activo = livre
     registar('info', `A mostrar: ${CONVITES[i].nome}`, { ordem: i + 1, modo: slot.modo })
     animarProgresso()
-    percorrer(slot, g)
+    percorrer(slot)
 
     if (anterior) setTimeout(() => { if (g === geracao) { anterior.el.src = 'about:blank'; anterior.idx = -1; anterior.promessa = null } }, FADE + 50)
 
@@ -289,7 +252,7 @@
   function repetir(i) {
     const g = ++geracao
     const slot = slots[activo]
-    voltarAoTopo(slot); animarProgresso(); percorrer(slot, g)
+    animarProgresso(); percorrer(slot)
     timerTroca = setTimeout(async () => {
       if (g !== geracao) return
       await verificarTodos()
@@ -318,7 +281,21 @@
     timerRetry = setTimeout(arrancar, NOVA_TENTATIVA)
   }
 
+  async function carregarLista() {
+    try {
+      const r = await fetch('convites.json', { cache: 'no-store' })
+      if (!r.ok) throw new Error(r.status)
+      const d = await r.json()
+      if (Array.isArray(d.convites) && d.convites.length) {
+        CONVITES = d.convites
+        if (d.duracaoSegundos) DURACAO = d.duracaoSegundos * 1000
+        estado = CONVITES.map(() => ({ ok: true, motivo: '' }))
+      }
+    } catch (e) { registar('erro', 'convites.json indisponível, a usar a lista interna', { erro: String(e) }) }
+  }
+
   async function arrancar() {
+    if (!arrancar.feito) { arrancar.feito = true; await carregarLista() }
     await verificarTodos()
     mostrar(estado[0].ok ? 0 : proximoValido(0))
   }
