@@ -2,19 +2,79 @@
   "framework": null,
   "buildCommand": null,
   "outputDirectory": ".",
-  "cleanUrls": true,
   "functions": {
-    "api/proxy.js": { "includeFiles": "convites.json", "maxDuration": 30 }
+    "api/proxy.js": {
+      "includeFiles": "convites.json",
+      "maxDuration": 30
+    }
   },
-  "rewrites": [
-    { "source": "/:path*", "has": [{ "type": "host", "value": "limintso-tv1.vercel.app" }], "destination": "/api/proxy?__n=1&__p=/:path*" },
-    { "source": "/:path*", "has": [{ "type": "host", "value": "limintso-tv2.vercel.app" }], "destination": "/api/proxy?__n=2&__p=/:path*" },
-    { "source": "/:path*", "has": [{ "type": "host", "value": "limintso-tv3.vercel.app" }], "destination": "/api/proxy?__n=3&__p=/:path*" },
-    { "source": "/:path*", "has": [{ "type": "host", "value": "limintso-tv4.vercel.app" }], "destination": "/api/proxy?__n=4&__p=/:path*" },
-    { "source": "/:path*", "has": [{ "type": "host", "value": "limintso-tv5.vercel.app" }], "destination": "/api/proxy?__n=5&__p=/:path*" }
-  ],
-  "headers": [
-    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-    { "source": "/convites.json", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  "routes": [
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "limintso-tv1.vercel.app"
+        }
+      ],
+      "dest": "/api/proxy?__n=1&__p=/$1"
+    },
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "limintso-tv2.vercel.app"
+        }
+      ],
+      "dest": "/api/proxy?__n=2&__p=/$1"
+    },
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "limintso-tv3.vercel.app"
+        }
+      ],
+      "dest": "/api/proxy?__n=3&__p=/$1"
+    },
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "limintso-tv4.vercel.app"
+        }
+      ],
+      "dest": "/api/proxy?__n=4&__p=/$1"
+    },
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "limintso-tv5.vercel.app"
+        }
+      ],
+      "dest": "/api/proxy?__n=5&__p=/$1"
+    },
+    {
+      "src": "/",
+      "headers": {
+        "Cache-Control": "no-cache"
+      },
+      "continue": true
+    },
+    {
+      "src": "/convites.json",
+      "headers": {
+        "Cache-Control": "no-cache"
+      },
+      "continue": true
+    },
+    {
+      "handle": "filesystem"
+    }
   ]
 }
