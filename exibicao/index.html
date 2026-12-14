@@ -61,11 +61,15 @@
     { nome: 'Conferência Florescer', url: 'https://conferenciaflorescer.limintso.vip/' },
     { nome: 'MEW', url: 'https://in.limintso.com/mew-2/' },
   ]
-  const DURACAO = 90_000          // tempo de cada convite (ms)
-  const ANTECEDENCIA = 25_000     // começa a carregar o seguinte X ms antes da troca
-  const LIMITE_CARREGAMENTO = 30_000 // se o convite não carregar neste tempo, é ignorado
+  const DURACAO = 90_000            // tempo de cada convite (ms)
+  const CAPA = 7_000                // tempo parado na capa antes de começar a descer
+  const FIM = 7_000                 // tempo parado no fim do convite antes de trocar
+  const ANTECEDENCIA = 25_000       // começa a carregar o seguinte X ms antes da troca
+  const LIMITE_CARREGAMENTO = 30_000
   const FADE = 700
-  const NOVA_TENTATIVA = 60_000   // se nenhum convite estiver disponível, tenta de novo
+  const NOVA_TENTATIVA = 60_000
+  // botões de abertura (envelope / capa) que a apresentação toca sozinha
+  const ABRIR = /^(abrir( o)? convite|abrir|ver convite|entrar|open( invitation)?|toque para abrir|clique para abrir)$/i
 
   // ───────────── ESTADO ─────────────
   const stage = document.getElementById('stage')
@@ -80,20 +84,18 @@
 
   const estado = CONVITES.map(() => ({ ok: true, motivo: '' }))
   const slots = [criarSlot(), criarSlot()]
-  let activo = -1          // índice do slot visível
-  let actual = -1          // índice do convite visível
+  let activo = -1
   let timerTroca = null, timerPre = null, timerRetry = null
-  let geracao = 0          // impede temporizadores duplicados
+  let geracao = 0
 
   function criarSlot() {
     const f = document.createElement('iframe')
     f.className = 'slot'
     f.setAttribute('title', 'Convite Limïntso')
     f.setAttribute('allow', 'autoplay; fullscreen')
-    f.setAttribute('referrerpolicy', 'no-referrer-when-downgrade')
     f.setAttribute('tabindex', '-1')
     stage.appendChild(f)
-    return { el: f, idx: -1, promessa: null }
+    return { el: f, idx: -1, promessa: null, modo: '' }
   }
 
   // ───────────── ENQUADRAMENTO 16:9 ─────────────
@@ -105,6 +107,7 @@
   ajustar()
 
   // ───────────── VERIFICAÇÃO (servidor) ─────────────
+  let temServidor = true
   async function verificar(i) {
     try {
       const r = await fetch(`api/check?url=${encodeURIComponent(CONVITES[i].url)}`, { cache: 'no-store' })
@@ -114,27 +117,57 @@
       estado[i] = { ok, motivo: ok ? '' : (d.reason || d.error || `HTTP ${d.status}`) }
       if (!ok) registar('erro', `Convite indisponível: ${CONVITES[i].nome}`, { url: CONVITES[i].url, motivo: estado[i].motivo })
     } catch (e) {
-      // Sem o serviço de verificação (ex.: ficheiro aberto localmente): confia no carregamento do iframe
+      temServidor = false            // ex.: ficheiro aberto localmente
       estado[i] = { ok: true, motivo: '' }
     }
   }
   const verificarTodos = () => Promise.all(CONVITES.map((_, i) => verificar(i)))
 
   // ───────────── CARREGAMENTO ─────────────
+  // 1.º tenta pelo próprio domínio (permite o scroll automático); se falhar, usa o link directo (só a capa)
+  const viaProxy = url => `api/page?url=${encodeURIComponent(url)}`
+
+  function carregarSrc(el, src) {
+    return new Promise(resolve => {
+      let feito = false
+      const fim = ok => { if (feito) return; feito = true; clearTimeout(t); el.onload = null; resolve(ok) }
+      const t = setTimeout(() => fim(false), LIMITE_CARREGAMENTO)
+      el.onload = () => fim(true)
+      el.src = src
+    })
+  }
+
+  function acessivel(el) {
+    try { const d = el.contentDocument; return !!(d && d.body) } catch { return false }
+  }
+
+  // o convite "renderizou"? (texto ou imagens visíveis)
+  async function temConteudo(el) {
+    for (let k = 0; k < 12; k++) {
+      try {
+        const d = el.contentDocument
+        if (d && d.body && (d.body.textContent.trim().length > 10 || d.images.length > 0 || d.querySelector('video, canvas, svg'))) return true
+      } catch { return false }
+      await esperar(500)
+    }
+    return false
+  }
+
   function carregar(slot, i) {
     if (slot.idx === i && slot.promessa) return slot.promessa
     slot.idx = i
-    slot.promessa = new Promise(resolve => {
-      const el = slot.el
-      let feito = false
-      const fim = ok => { if (feito) return; feito = true; clearTimeout(t); el.onload = null; resolve(ok) }
-      const t = setTimeout(() => {
-        registar('erro', `Tempo de carregamento esgotado: ${CONVITES[i].nome}`, { url: CONVITES[i].url })
-        fim(false)
-      }, LIMITE_CARREGAMENTO)
-      el.onload = () => fim(true)
-      el.src = CONVITES[i].url
-    })
+    slot.promessa = (async () => {
+      const c = CONVITES[i]
+      if (temServidor) {
+        const ok = await carregarSrc(slot.el, viaProxy(c.url))
+        if (ok && acessivel(slot.el) && await temConteudo(slot.el)) { slot.modo = 'scroll'; return true }
+        registar('erro', `Modo completo indisponível, a mostrar só a capa: ${c.nome}`, { url: c.url })
+      }
+      const ok = await carregarSrc(slot.el, c.url)
+      if (!ok) registar('erro', `Tempo de carregamento esgotado: ${c.nome}`, { url: c.url })
+      slot.modo = 'capa'
+      return ok
+    })()
     return slot.promessa
   }
 
@@ -146,14 +179,70 @@
     return -1
   }
 
+  // ───────────── PERCURSO AUTOMÁTICO (scroll) ─────────────
+  function alvoDeScroll(doc) {
+    const se = doc.scrollingElement || doc.documentElement
+    if (se.scrollHeight - se.clientHeight > 40) return se
+    // alguns convites fazem scroll dentro de um contentor
+    let melhor = null, maior = 40
+    doc.querySelectorAll('body *').forEach(n => {
+      const extra = n.scrollHeight - n.clientHeight
+      if (extra > maior && n.clientHeight > 300) {
+        const oy = getComputedStyle(n).overflowY
+        if (oy === 'auto' || oy === 'scroll') { melhor = n; maior = extra }
+      }
+    })
+    return melhor || se
+  }
+
+  function tocarAbrir(doc) {
+    const cands = doc.querySelectorAll('button, a, [role="button"]')
+    for (const b of cands) {
+      const txt = (b.innerText || b.textContent || '').replace(/\s+/g, ' ').trim()
+      if (txt && txt.length < 40 && ABRIR.test(txt) && b.offsetParent !== null) {
+        b.click(); registar('info', 'Capa aberta automaticamente', { botao: txt }); return true
+      }
+    }
+    return false
+  }
+
+  async function percorrer(slot, g) {
+    if (slot.modo !== 'scroll') return
+    let doc
+    try { doc = slot.el.contentDocument } catch { return }
+    if (!doc) return
+    try { doc.documentElement.style.scrollBehavior = 'auto'; if (doc.body) doc.body.style.scrollBehavior = 'auto' } catch {}
+
+    await esperar(CAPA / 2)
+    if (g !== geracao) return
+    if (tocarAbrir(doc)) await esperar(2500)
+    else await esperar(CAPA / 2)
+    if (g !== geracao) return
+
+    const inicio = performance.now()
+    const duracao = Math.max(10_000, DURACAO - CAPA - FIM - FADE * 2)
+    const passo = agora => {
+      if (g !== geracao) return
+      const alvo = alvoDeScroll(doc)                      // recalcula (conteúdo pode crescer)
+      const max = Math.max(0, alvo.scrollHeight - alvo.clientHeight)
+      const t = Math.min(1, (agora - inicio) / duracao)
+      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2   // suave no início e no fim
+      alvo.scrollTop = Math.round(max * e)
+      if (t < 1) requestAnimationFrame(passo)
+    }
+    requestAnimationFrame(passo)
+  }
+
+  function voltarAoTopo(slot) {
+    try { const d = slot.el.contentDocument; const a = alvoDeScroll(d); a.scrollTop = 0 } catch {}
+  }
+
   // ───────────── APRESENTAÇÃO ─────────────
   async function mostrar(i, tentativas = 0) {
     const g = ++geracao
     clearTimeout(timerTroca); clearTimeout(timerPre); clearTimeout(timerRetry)
-
     if (i < 0 || tentativas >= CONVITES.length) return semConvites()
 
-    // usa o slot que já tem este convite pré-carregado; senão o que está escondido
     const livre = activo === -1 ? 0 : 1 - activo
     const slot = slots[livre]
     const ok = await carregar(slot, i)
@@ -165,27 +254,25 @@
       return mostrar(proximoValido(i), tentativas + 1)
     }
 
-    // transição: o actual desaparece, depois o novo aparece (sem sobreposição)
     const anterior = activo >= 0 ? slots[activo] : null
     if (anterior) {
       anterior.el.classList.remove('visible')
       await esperar(FADE)
       if (g !== geracao) return
     }
+    voltarAoTopo(slot)
     slot.el.classList.add('visible')
     wait.classList.add('hidden')
     activo = livre
-    actual = i
-    registar('info', `A mostrar: ${CONVITES[i].nome}`, { ordem: i + 1 })
+    registar('info', `A mostrar: ${CONVITES[i].nome}`, { ordem: i + 1, modo: slot.modo })
     animarProgresso()
+    percorrer(slot, g)
 
-    // libertar o slot anterior (memória) depois do fade
     if (anterior) setTimeout(() => { if (g === geracao) { anterior.el.src = 'about:blank'; anterior.idx = -1; anterior.promessa = null } }, FADE + 50)
 
-    // pré-carregar o seguinte e agendar a troca
     timerPre = setTimeout(async () => {
       if (g !== geracao) return
-      if (proximoIndice(i) === 0) await verificarTodos() // no fim do ciclo, volta a verificar todos
+      if (proximoIndice(i) === 0) await verificarTodos()
       const n = proximoValido(i)
       if (n >= 0 && n !== i) carregar(slots[1 - activo], n)
     }, Math.max(0, DURACAO - ANTECEDENCIA - FADE))
@@ -193,20 +280,21 @@
     timerTroca = setTimeout(() => {
       if (g !== geracao) return
       const n = proximoValido(i)
-      if (n === i) { mostrarMesmo(i); return }
+      if (n === i) { repetir(i); return }
       mostrar(n)
     }, DURACAO)
   }
 
-  // Só um convite disponível: mantém-no e reinicia o ciclo
-  function mostrarMesmo(i) {
-    animarProgresso()
-    const g = geracao
+  // Só um convite disponível: volta ao topo e percorre de novo
+  function repetir(i) {
+    const g = ++geracao
+    const slot = slots[activo]
+    voltarAoTopo(slot); animarProgresso(); percorrer(slot, g)
     timerTroca = setTimeout(async () => {
       if (g !== geracao) return
       await verificarTodos()
       const n = proximoValido(i)
-      n === i || n < 0 ? mostrarMesmo(i) : mostrar(n)
+      n === i || n < 0 ? repetir(i) : mostrar(n)
     }, DURACAO)
   }
 
@@ -223,7 +311,7 @@
 
   function semConvites() {
     registar('erro', 'Nenhum convite disponível. Nova tentativa em 60 s.')
-    slots.forEach(s => { s.el.classList.remove('visible') })
+    slots.forEach(s => s.el.classList.remove('visible'))
     activo = -1
     document.getElementById('waitText').textContent = 'Convites em actualização'
     wait.classList.remove('hidden')
