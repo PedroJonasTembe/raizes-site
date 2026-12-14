@@ -5,11 +5,10 @@
 //
 // Chamado pelas rewrites do vercel.json: /api/proxy?__n=<n.º do convite>&__p=<caminho>
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 
 let CACHE = null
 function convites() {
-  if (!CACHE) CACHE = JSON.parse(readFileSync(join(process.cwd(), 'convites.json'), 'utf8')).convites
+  if (!CACHE) CACHE = JSON.parse(readFileSync(new URL('../convites.json', import.meta.url), 'utf8')).convites
   return CACHE
 }
 
