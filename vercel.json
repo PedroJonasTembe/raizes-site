@@ -2,5 +2,9 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "trailingSlash": true,
+  "rewrites": [
+    { "source": "/cartao/", "destination": "/cartao/index.html" },
+    { "source": "/((?!cartao/).*)", "destination": "/index.html" }
+  ]
 }

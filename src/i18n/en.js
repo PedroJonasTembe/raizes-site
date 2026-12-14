@@ -124,7 +124,7 @@ export default {
     services: ['Strategy & Communication', 'Branding & Design', 'Web & Technology', 'Digital Marketing', 'Photography & Video', 'Web invitations & RSVP (Limïntso)', 'Wedding photography (Limïntso Photography)', 'Creative Consulting'],
     wa: { intro: "Hello Raízes! I'd like to request a quote.", name: 'Name', company: 'Company/event', service: 'Service', message: 'Message' },
   },
-  footer: { rights: 'Raízes Digital Agency' },
+  footer: { address: 'Av. Ahmed Sekou Touré, 3638 · Maputo', card: 'Digital card', rights: 'Raízes Digital Agency' },
   fab: {
     title: 'Talk to Raízes', status: 'We reply quickly',
     whatsapp: 'WhatsApp', call: 'Call now', email: 'Send an email',

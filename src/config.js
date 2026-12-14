@@ -9,6 +9,12 @@ export const CONTACT = {
   website: 'https://www.raizesmz.com',
   websiteDisplay: 'www.raizesmz.com',
   limintsoUrl: 'https://rsvp.limintso.com/',
+  limintsoCard: 'https://in.limintso.com/limintso-web-convites/',
+  instagram: 'https://www.instagram.com/raizes.agenciadigital/',
+  instagramHandle: '@raizes.agenciadigital',
+  address: 'Av. Ahmed Sekou Touré, 3638 — Maputo, Moçambique',
+  mapsUrl: 'https://www.google.com/maps/place/3638+Av.+Ahmed+Sekou+Tour%C3%A9,+Maputo/@-25.9589288,32.5638725,17z',
+  mapsEmbed: 'https://maps.google.com/maps?q=-25.9589288,32.5638725&z=16&output=embed',
 }
 
 export const waLink = (text = '') =>
