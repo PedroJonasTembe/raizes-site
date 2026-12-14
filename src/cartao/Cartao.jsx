@@ -2,20 +2,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import Icon from '../components/Icon'
 import logo from '../assets/raizes.png'
-import limWhite from '../assets/limintso-white.png'
 import { CONTACT, waLink } from '../config'
-
-// Serviços: cada um abre o WhatsApp com a mensagem já escrita
-const SERVICES = [
-  { icon: 'target', color: '#E3262B', name: 'Estratégia & Comunicação' },
-  { icon: 'pen', color: '#0E9A48', name: 'Branding & Design' },
-  { icon: 'screen', color: '#D9A900', name: 'Websites & Landing pages' },
-  { icon: 'chart', color: '#E3262B', name: 'Marketing Digital' },
-  { icon: 'camera', color: '#0E9A48', name: 'Fotografia & Vídeo' },
-  { icon: 'bulb', color: '#D9A900', name: 'Consultoria Criativa' },
-]
-
-const svcMsg = name => `Olá Raízes! Gostaria de saber mais sobre: ${name}.`
 
 function vcard() {
   return [
@@ -127,22 +114,6 @@ export default function Cartao() {
           <span className="cta-arrow"><Icon name="arrow" size={20} width={2.2} /></span>
         </a>
 
-        {/* serviços */}
-        <section className="block">
-          <div className="block-head">
-            <h2>Serviços</h2>
-            <span className="hint">Toque para falar connosco</span>
-          </div>
-          <div className="services">
-            {SERVICES.map((s, i) => (
-              <a key={s.name} className="svc" href={waLink(svcMsg(s.name))} target="_blank" rel="noopener noreferrer" style={{ '--i': i }}>
-                <span className="svc-ic"><Icon name={s.icon} size={20} stroke={s.color} /></span>
-                <span className="svc-name">{s.name}</span>
-              </a>
-            ))}
-          </div>
-        </section>
-
         {/* links */}
         <section className="block">
           <h2>Encontre-nos</h2>
@@ -158,17 +129,6 @@ export default function Cartao() {
           <div className="map">
             <iframe title="Mapa — Raízes Agência Digital, Maputo" src={CONTACT.mapsEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
           </div>
-        </section>
-
-        {/* ecossistema */}
-        <section className="block">
-          <h2>Ecossistema Raízes</h2>
-          <a className="eco" href={CONTACT.limintsoCard} target="_blank" rel="noopener noreferrer">
-            <div className="eco-hatch" aria-hidden="true" />
-            <img src={limWhite} alt="Limïntso Web-Convites" />
-            <p>Convites digitais, RSVP, gestão de convidados e check-in.</p>
-            <span className="eco-go">Abrir cartão Limïntso <Icon name="arrow" size={16} width={2.2} /></span>
-          </a>
         </section>
 
         {/* QR */}
