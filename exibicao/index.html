@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limïntso — Convites em exibição</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="limintso.png">
+<style>
+  :root { --bg: #070707; --fade: 700ms; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: #fff; }
+  body.idle, body.idle * { cursor: none !important; }
+
+  /* Área 16:9 que ocupa o máximo do ecrã, sem cortar nem distorcer */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--bg); overflow: hidden; }
+  .slot { position: absolute; inset: 0; width: 1920px; height: 1080px; border: 0; background: #fff; opacity: 0; visibility: hidden; transition: opacity var(--fade) ease; }
+  .slot.visible { opacity: 1; visibility: visible; }
+
+  /* Camada transparente: a apresentação não é interactiva e capta o duplo clique */
+  #shield { position: fixed; inset: 0; z-index: 5; }
+
+  /* Marca discreta */
+  #brand { position: fixed; right: 18px; bottom: 16px; z-index: 6; display: flex; align-items: center; padding: 8px 12px; border-radius: 999px; background: rgba(0,0,0,.38); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: .7; pointer-events: none; }
+  #brand img { height: 18px; width: auto; display: block; }
+
+  /* Progresso muito subtil */
+  #progress { position: fixed; left: 0; bottom: 0; height: 2px; width: 100%; z-index: 6; background: rgba(255,255,255,.08); pointer-events: none; }
+  #progress i { display: block; height: 100%; width: 100%; background: rgba(255,255,255,.35); transform-origin: 0 0; transform: scaleX(0); }
+
+  /* Ecrã de espera (arranque / nenhum convite disponível) */
+  #wait { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: var(--bg); transition: opacity 700ms ease; }
+  #wait.hidden { opacity: 0; pointer-events: none; }
+  #wait img { height: 46px; width: auto; opacity: .95; }
+  #wait p { margin: 0; font-size: 15px; letter-spacing: .04em; color: rgba(255,255,255,.55); }
+  .dots { display: flex; gap: 6px; } .dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.6); animation: pulse 1.2s infinite ease-in-out; }
+  .dots span:nth-child(2) { animation-delay: .15s; } .dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes pulse { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+  /* Dica de ecrã inteiro, só nos primeiros segundos */
+  #hint { position: fixed; left: 50%; top: 22px; z-index: 7; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: rgba(0,0,0,.6); color: rgba(255,255,255,.85); font-size: 14px; transition: opacity 600ms ease; pointer-events: none; }
+  #hint.hidden { opacity: 0; }
+</style>
+</head>
+<body>
+  <div id="stage" aria-live="polite"></div>
+  <div id="shield" title=""></div>
+  <div id="brand"><img src="limintso.png" alt="Limïntso"></div>
+  <div id="progress" aria-hidden="true"><i></i></div>
+  <div id="wait"><img src="limintso.png" alt="Limïntso"><div class="dots"><span></span><span></span><span></span></div><p id="waitText">A preparar os convites</p></div>
+  <div id="hint">Duplo clique ou tecla F para ecrã inteiro</div>
+
+<script>
+{
+  // ───────────── CONFIGURAÇÃO ─────────────
+  // Lista fixa de convites, pela ordem de exibição. Para trocar um convite, mude só o link.
+  const CONVITES = [
+    { nome: 'Blue Summer', url: 'https://bluesummer.limintso.vip/' },
+    { nome: 'ANJE', url: 'https://anje.limintso.vip/' },
+    { nome: 'FCS', url: 'https://fcs.limintso.vip/?m=presencial' },
+    { nome: 'Conferência Florescer', url: 'https://conferenciaflorescer.limintso.vip/' },
+    { nome: 'MEW', url: 'https://in.limintso.com/mew-2/' },
+  ]
+  const DURACAO = 90_000          // tempo de cada convite (ms)
+  const ANTECEDENCIA = 25_000     // começa a carregar o seguinte X ms antes da troca
+  const LIMITE_CARREGAMENTO = 30_000 // se o convite não carregar neste tempo, é ignorado
+  const FADE = 700
+  const NOVA_TENTATIVA = 60_000   // se nenhum convite estiver disponível, tenta de novo
+
+  // ───────────── ESTADO ─────────────
+  const stage = document.getElementById('stage')
+  const wait = document.getElementById('wait')
+  const bar = document.querySelector('#progress i')
+  const log = (window.__limintsoLog = [])
+  const registar = (nivel, msg, extra) => {
+    const linha = { quando: new Date().toISOString(), nivel, msg, ...extra }
+    log.push(linha); if (log.length > 200) log.shift()
+    ;(nivel === 'erro' ? console.error : console.info)('[Limïntso]', msg, extra || '')
+  }
+
+  const estado = CONVITES.map(() => ({ ok: true, motivo: '' }))
+  const slots = [criarSlot(), criarSlot()]
+  let activo = -1          // índice do slot visível
+  let actual = -1          // índice do convite visível
+  let timerTroca = null, timerPre = null, timerRetry = null
+  let geracao = 0          // impede temporizadores duplicados
+
+  function criarSlot() {
+    const f = document.createElement('iframe')
+    f.className = 'slot'
+    f.setAttribute('title', 'Convite Limïntso')
+    f.setAttribute('allow', 'autoplay; fullscreen')
+    f.setAttribute('referrerpolicy', 'no-referrer-when-downgrade')
+    f.setAttribute('tabindex', '-1')
+    stage.appendChild(f)
+    return { el: f, idx: -1, promessa: null }
+  }
+
+  // ───────────── ENQUADRAMENTO 16:9 ─────────────
+  function ajustar() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
+    stage.style.transform = `translate(${-960 * s}px, ${-540 * s}px) scale(${s})`
+  }
+  window.addEventListener('resize', ajustar)
+  ajustar()
+
+  // ───────────── VERIFICAÇÃO (servidor) ─────────────
+  async function verificar(i) {
+    try {
+      const r = await fetch(`api/check?url=${encodeURIComponent(CONVITES[i].url)}`, { cache: 'no-store' })
+      if (!r.ok) throw new Error('verificação indisponível')
+      const d = await r.json()
+      const ok = d.ok && d.embeddable !== false
+      estado[i] = { ok, motivo: ok ? '' : (d.reason || d.error || `HTTP ${d.status}`) }
+      if (!ok) registar('erro', `Convite indisponível: ${CONVITES[i].nome}`, { url: CONVITES[i].url, motivo: estado[i].motivo })
+    } catch (e) {
+      // Sem o serviço de verificação (ex.: ficheiro aberto localmente): confia no carregamento do iframe
+      estado[i] = { ok: true, motivo: '' }
+    }
+  }
+  const verificarTodos = () => Promise.all(CONVITES.map((_, i) => verificar(i)))
+
+  // ───────────── CARREGAMENTO ─────────────
+  function carregar(slot, i) {
+    if (slot.idx === i && slot.promessa) return slot.promessa
+    slot.idx = i
+    slot.promessa = new Promise(resolve => {
+      const el = slot.el
+      let feito = false
+      const fim = ok => { if (feito) return; feito = true; clearTimeout(t); el.onload = null; resolve(ok) }
+      const t = setTimeout(() => {
+        registar('erro', `Tempo de carregamento esgotado: ${CONVITES[i].nome}`, { url: CONVITES[i].url })
+        fim(false)
+      }, LIMITE_CARREGAMENTO)
+      el.onload = () => fim(true)
+      el.src = CONVITES[i].url
+    })
+    return slot.promessa
+  }
+
+  function proximoValido(depois) {
+    for (let k = 1; k <= CONVITES.length; k++) {
+      const i = (depois + k) % CONVITES.length
+      if (estado[i].ok) return i
+    }
+    return -1
+  }
+
+  // ───────────── APRESENTAÇÃO ─────────────
+  async function mostrar(i, tentativas = 0) {
+    const g = ++geracao
+    clearTimeout(timerTroca); clearTimeout(timerPre); clearTimeout(timerRetry)
+
+    if (i < 0 || tentativas >= CONVITES.length) return semConvites()
+
+    // usa o slot que já tem este convite pré-carregado; senão o que está escondido
+    const livre = activo === -1 ? 0 : 1 - activo
+    const slot = slots[livre]
+    const ok = await carregar(slot, i)
+    if (g !== geracao) return
+
+    if (!ok) {
+      estado[i] = { ok: false, motivo: 'não carregou' }
+      slot.idx = -1; slot.promessa = null
+      return mostrar(proximoValido(i), tentativas + 1)
+    }
+
+    // transição: o actual desaparece, depois o novo aparece (sem sobreposição)
+    const anterior = activo >= 0 ? slots[activo] : null
+    if (anterior) {
+      anterior.el.classList.remove('visible')
+      await esperar(FADE)
+      if (g !== geracao) return
+    }
+    slot.el.classList.add('visible')
+    wait.classList.add('hidden')
+    activo = livre
+    actual = i
+    registar('info', `A mostrar: ${CONVITES[i].nome}`, { ordem: i + 1 })
+    animarProgresso()
+
+    // libertar o slot anterior (memória) depois do fade
+    if (anterior) setTimeout(() => { if (g === geracao) { anterior.el.src = 'about:blank'; anterior.idx = -1; anterior.promessa = null } }, FADE + 50)
+
+    // pré-carregar o seguinte e agendar a troca
+    timerPre = setTimeout(async () => {
+      if (g !== geracao) return
+      if (proximoIndice(i) === 0) await verificarTodos() // no fim do ciclo, volta a verificar todos
+      const n = proximoValido(i)
+      if (n >= 0 && n !== i) carregar(slots[1 - activo], n)
+    }, Math.max(0, DURACAO - ANTECEDENCIA - FADE))
+
+    timerTroca = setTimeout(() => {
+      if (g !== geracao) return
+      const n = proximoValido(i)
+      if (n === i) { mostrarMesmo(i); return }
+      mostrar(n)
+    }, DURACAO)
+  }
+
+  // Só um convite disponível: mantém-no e reinicia o ciclo
+  function mostrarMesmo(i) {
+    animarProgresso()
+    const g = geracao
+    timerTroca = setTimeout(async () => {
+      if (g !== geracao) return
+      await verificarTodos()
+      const n = proximoValido(i)
+      n === i || n < 0 ? mostrarMesmo(i) : mostrar(n)
+    }, DURACAO)
+  }
+
+  const proximoIndice = i => (i + 1) % CONVITES.length
+  const esperar = ms => new Promise(r => setTimeout(r, ms))
+
+  function animarProgresso() {
+    bar.style.transition = 'none'
+    bar.style.transform = 'scaleX(0)'
+    void bar.offsetWidth
+    bar.style.transition = `transform ${DURACAO}ms linear`
+    bar.style.transform = 'scaleX(1)'
+  }
+
+  function semConvites() {
+    registar('erro', 'Nenhum convite disponível. Nova tentativa em 60 s.')
+    slots.forEach(s => { s.el.classList.remove('visible') })
+    activo = -1
+    document.getElementById('waitText').textContent = 'Convites em actualização'
+    wait.classList.remove('hidden')
+    timerRetry = setTimeout(arrancar, NOVA_TENTATIVA)
+  }
+
+  async function arrancar() {
+    await verificarTodos()
+    mostrar(estado[0].ok ? 0 : proximoValido(0))
+  }
+
+  // ───────────── ECRÃ INTEIRO E CURSOR ─────────────
+  function alternarEcraInteiro() {
+    const d = document
+    if (!d.fullscreenElement) d.documentElement.requestFullscreen?.().catch(() => {})
+    else d.exitFullscreen?.()
+  }
+  document.getElementById('shield').addEventListener('dblclick', alternarEcraInteiro)
+  window.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') alternarEcraInteiro() })
+  setTimeout(() => document.getElementById('hint').classList.add('hidden'), 7000)
+
+  let idle
+  const acordar = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 3000) }
+  window.addEventListener('mousemove', acordar); acordar()
+
+  arrancar()
+}
+</script>
+</body>
+</html>

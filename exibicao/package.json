@@ -1,0 +1,6 @@
+{
+  "name": "limintso-exibicao",
+  "private": true,
+  "type": "module",
+  "description": "Exibição automática de convites Limïntso em ecrã desktop"
+}
